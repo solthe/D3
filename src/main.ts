@@ -1,7 +1,7 @@
 // @deno-types="npm:@types/leaflet"
 import leaflet from "leaflet";
 
-// Style sheets
+// Style sheets we need to style.
 import "leaflet/dist/leaflet.css"; // supporting style for Leaflet
 import "./style.css"; // student-controlled page style
 
