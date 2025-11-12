@@ -63,7 +63,14 @@ playerMarker.addTo(map);
 
 // Display the player's points
 let playerPoints = 0;
-statusPanelDiv.innerHTML = "No points yet...";
+let takenToken: number | null = null;
+
+function updateStat() {
+  statusPanelDiv.innerHTML = `${playerPoints} points accumulated<br>` +
+    `Held token: ${takenToken === null ? "none" : takenToken}`;
+}
+
+updateStat(); // show initial state right away
 
 // Add caches to the map by cell numbers
 function spawnCache(i: number, j: number) {
@@ -80,26 +87,51 @@ function spawnCache(i: number, j: number) {
 
   // Handle interactions with the cache
   rect.bindPopup(() => {
-    // Each cache has a random point value, mutable by the player
     let pointValue = Math.floor(luck([i, j, "initialValue"].toString()) * 100);
+    if (pointValue === 0) pointValue = 1; // ensure nonzero token
 
-    // The popup offers a description and button
     const popupDiv = document.createElement("div");
     popupDiv.innerHTML = `
-                <div>There is a cache here at "${i},${j}". It has value <span id="value">${pointValue}</span>.</div>
-                <button id="poke">poke</button>`;
+    <div>There is a cache here at "${i},${j}". It has value <span id="value">${pointValue}</span>.</div>
+    <button id="action"></button>
+  `;
 
-    // Clicking the button decrements the cache's value and increments the player's points
-    popupDiv
-      .querySelector<HTMLButtonElement>("#poke")!
-      .addEventListener("click", () => {
-        pointValue--;
-        popupDiv.querySelector<HTMLSpanElement>("#value")!.innerHTML =
-          pointValue.toString();
-        playerPoints++;
-        statusPanelDiv.innerHTML = `${playerPoints} points accumulated`;
-      });
+    const valueSpan = popupDiv.querySelector<HTMLSpanElement>("#value")!;
+    const actionBtn = popupDiv.querySelector<HTMLButtonElement>("#action")!;
 
+    function refreshButton() {
+      if (pointValue === 0) {
+        actionBtn.textContent = "(empty)";
+        actionBtn.disabled = true;
+      } else if (takenToken === null) {
+        actionBtn.textContent = "pick up token";
+        actionBtn.disabled = false;
+      } else if (takenToken === pointValue) {
+        actionBtn.textContent = "combine (craft double)";
+        actionBtn.disabled = false;
+      } else {
+        actionBtn.textContent = "no combine";
+        actionBtn.disabled = true;
+      }
+    }
+
+    actionBtn.addEventListener("click", () => {
+      if (takenToken === null && pointValue > 0) {
+        // Pick up
+        takenToken = pointValue;
+        pointValue = 0;
+      } else if (takenToken !== null && takenToken === pointValue) {
+        // Combine / craft
+        pointValue = takenToken * 2;
+        takenToken = null;
+        playerPoints += pointValue;
+      }
+      valueSpan.textContent = pointValue.toString();
+      updateStat();
+      refreshButton();
+    });
+
+    refreshButton();
     return popupDiv;
   });
 }
